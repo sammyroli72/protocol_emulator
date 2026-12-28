@@ -1,0 +1,14 @@
+`verilator_config
+// Waivers for the strict (-Wall) lint. Each one is checked and explained; anything new
+// still fails the lint.
+
+// Tiny Tapeout's template names the top file project.sv
+lint_off -rule DECLFILENAME -file "*/project.sv"
+// Reserved opcode and a source/destination name not yet used in the RTL
+lint_off -rule UNUSEDPARAM -file "*/pe_pkg.sv" -match "*OP_IRQ*"
+lint_off -rule UNUSEDPARAM -file "*/pe_pkg.sv" -match "*LOC_NULL*"
+// The top bit of the SPI receive shifter falls off the end by design
+lint_off -rule UNUSEDSIGNAL -file "*/pe_host_spi.sv" -match "*rx_sh*"
+// The divider fields of cfg go to pe_clkdiv; rotates keep half of {v,v}
+lint_off -rule UNUSEDSIGNAL -file "*/pe_engine.sv" -match "*cfg*"
+lint_off -rule UNUSEDSIGNAL -file "*/pe_engine.sv" -match "*'t'*"

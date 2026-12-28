@@ -1,0 +1,12 @@
+sim_build/
+results.xml
+__pycache__/
+*.fst
+*.vcd
+build/
+runs/
+tt/
+tt_submission
+src/user_config.json
+src/config_merged.json
+test/gate_level_netlist.v
