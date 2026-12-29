@@ -5,11 +5,11 @@ running small programs, for the
 [Jane Street ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/).
 Nothing in the hardware is specific to one protocol.
 
-**Status (2026-12-28):** a complete Tiny Tapeout chip. The four engines run
+**Status (2026-12-29):** a complete Tiny Tapeout chip. The four engines run
 UART TX, UART RX and SPI programs, and a host controls them over SPI. All tests
-pass on the RTL and on the synthesized gates. Timing is met with 5.2 ns to spare
-before place and route. Place and route on GitHub hasn't been run yet; see
-[Next](#next).
+pass on the RTL and on the synthesized gates. The first two layouts missed timing
+at the slow corner by about 2 ns. The design now registers engine pin writes
+to fix that, and the third layout is in progress; see [Layout](#layout).
 
 New to this? Start with [docs/EXPLAINER.md](docs/EXPLAINER.md). The project plan
 is in [PLAN.md](PLAN.md), and the datasheet page is [docs/info.md](docs/info.md).
@@ -130,15 +130,18 @@ is the engine.
 - **One cycle per instruction, no pipeline**, so timing is easy to predict.
 - **Flip-flop instruction store per engine**, so engines never compete for memory.
 - **One clock.** The divider makes clock enables, not new clocks.
-- Outputs are registered, so a pin changes one clock after its instruction.
-  Inputs arrive two clocks late because of the synchronizers.
+- A pin changes **two clocks** after its instruction: engine writes are registered
+  as they enter the pin block, then again in the pin registers. Every pin has the
+  same delay, so pins stay aligned with each other. Host writes to PIN_OUT and
+  PIN_DIR take one clock. Inputs arrive two clocks late because of the
+  synchronizers, whose second stage is copied once per engine.
 
 ## Running the checks
 
 Everything runs in the IIC-OSIC-TOOLS image. From this folder:
 
 ```sh
-run() { docker run --rm --user $(id -u):$(id -g) -e HOME=/tmp --entrypoint bash \
+run() { docker run --rm --user $(id -u):$(id -g) -e HOME=/tmp -e PDK=ihp-sg13cmos5l --entrypoint bash \
   -v "$PWD":/proj -w /proj hpretl/iic-osic-tools:latest -lc "$1"; }
 run 'cd test/core && make'          # core tests and random programs vs the model
 run 'cd test && make'               # chip tests on the RTL
@@ -176,17 +179,35 @@ Whole chip, from Yosys and OpenSTA before place and route:
 
 | | |
 |---|---|
-| Size | 21,205 cells, 0.368 mm², of which 3,500 flip-flops (2,048 are program memory) |
-| Share of the 8x4 slot | about 30% by area; about 66% of the "1K cells per tile" guideline |
-| Setup slack (slow / typical / fast corner) | +5.2 / +9.2 / +11.7 ns at 60 MHz; slowest path 11.1 ns |
+| Size | 21,882 cells, 0.382 mm², of which 3,732 flip-flops (2,048 are program memory) |
+| Share of the 8x4 slot | about 31% by area; about 68% of the "1K cells per tile" guideline |
+| Setup slack (slow / typical / fast corner) | +5.6 / +9.5 / +11.8 ns at 60 MHz; slowest path 10.7 ns |
 | Hold slack | -0.04 ns typical, -0.11 ns fast. Expected before the clock tree exists; place and route adds buffers |
 
 The timing reports 17 unconstrained endpoints. They are the first synchronizer
 flip-flops behind the asynchronous input pins, which have no timing to check.
 
+## Layout
+
+Place and route runs on GitHub (`gds` workflow, about 3 hours). The layout checks
+(DRC, LVS, antenna) passed on the first try. Timing at the slow corner (1.08 V,
+125 °C), measured on the routed wires:
+
+| Run | Change | Slow-corner setup | Result |
+|---|---|---|---|
+| 1 | Tiny Tapeout defaults | -2.0 ns, 12 paths | failed |
+| 2 | Repair after global routing, timing-driven placement (`src/config.json`) | -2.5 ns, 5 paths | failed |
+| 3 | Engine pin writes registered; synchronizer copied per engine | pending | |
+
+Before routing, the tools estimated +7.6 ns of spare time. The late paths all ran
+from an engine's program counter, through instruction fetch and decode, across
+the 1.7 mm die to the shared pin registers, all in one clock. Registering the
+pin writes splits that into a short path inside each engine and a wire that
+starts at a flip-flop.
+
 ## Next
 
-1. Push to GitHub and run place and route (`gds`), precheck and the post-layout gate test
+1. Get place and route (`gds`), precheck and the post-layout gate test passing
 2. I2C program (needs open-drain: drive low or release, through pin directions)
 3. IRQ flags, so engines can synchronize with each other
 4. Bit pipeline: CRC, bit stuffing, line coding, clock recovery

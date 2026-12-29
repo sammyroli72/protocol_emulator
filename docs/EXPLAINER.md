@@ -69,15 +69,16 @@ processor. To become a chip it goes through these steps:
 
 ### Synthesis
 Yosys reads the RTL and maps it onto the cells IHP actually makes (AND gates,
-flip-flops, multiplexers). Our chip comes out at about 21,000 cells. Nearly half
+flip-flops, multiplexers). Our chip comes out at about 22,000 cells. Nearly half
 the area is flip-flops, mostly the four 32-instruction program stores.
 
 ### Timing: setup and hold
 Every flip-flop captures its input on the clock edge. Two things must hold:
 
 - **Setup:** the signal must arrive *before* the next edge, with some margin. The
-  slowest path here takes 11.1 ns out of the 16.7 ns between edges (60 MHz), so
-  there is 5.2 ns to spare at the worst corner (hot, low voltage).
+  slowest path takes 10.7 ns out of the 16.7 ns between edges (60 MHz) in
+  synthesis, so there is 5.6 ns to spare at the worst corner (hot, low voltage).
+  Real wires add a lot to that, as the next section shows.
 - **Hold:** the signal must not change *too soon* after an edge. Synthesis shows
   small hold problems (-0.1 ns) where one flip-flop feeds the next directly, as in
   the synchronizers. That is normal at this stage: the estimate assumes a perfect
@@ -87,6 +88,20 @@ Every flip-flop captures its input on the clock edge. Two things must hold:
 We check three **corners** (slow, typical, fast) because a chip's speed changes
 with manufacturing, temperature and voltage. Setup is worst when the chip is slow,
 and hold is worst when it is fast.
+
+### What the first layouts taught us
+Synthesis has no wires, so its timing is only an estimate. In the first layout,
+one path went from engine 1's program counter, through reading and decoding the
+instruction, across the 1.7 mm die to the shared pin registers. Real wires added
+about 8 ns, and at the slow corner it arrived 2 ns late. Changing the layout
+tool's settings didn't fix it, because the path was simply too long for one clock.
+
+The fix is a common one: put a flip-flop where the long wire starts. Each
+engine's pin writes are now registered before they cross the chip. The cost is
+one extra clock before a pin changes, the same for every pin, so a protocol's
+timing between pins is unchanged. Each engine also gets its own copy of the
+input synchronizer's second stage, so one input signal no longer has to reach
+all four engines.
 
 ### Constraints
 `src/project.sdc` tells the timing tools what "fast enough" means: the clock

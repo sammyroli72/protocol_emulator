@@ -281,4 +281,5 @@ async def test_side_set_priority(dut):
     await host.setup(0, prog, set_=5, set_n=2, side=5)
     await host.run(1)
     await FallingEdge(dut.clk)
+    await FallingEdge(dut.clk)      # engine pin writes reach the pins a clock later
     assert int(dut.pin_out.value) == 0b11 << 5

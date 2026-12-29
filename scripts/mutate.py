@@ -81,9 +81,9 @@ def main():
     jobs = list(enumerate([("", "", "", "no bug (control)")] + MUTANTS))
     with ThreadPoolExecutor(args.j) as pool:
         results = sorted(pool.map(lambda m: run(*m), jobs))
+    if results[0][3] == "SURVIVED":        # for the control, no failure is a pass
+        results[0] = (*results[0][:3], "passed", results[0][4])
     for i, name, what, verdict, detail in results:
-        if i == 0 and verdict == "SURVIVED":
-            verdict = "passed"
         print(f"{i:2}  {verdict:8}  {name or '-':15} {what:45} {detail}")
     control, bugs = results[0], results[1:]
     if control[3] != "passed":

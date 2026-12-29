@@ -225,18 +225,21 @@ class Core:
         self.eng = [Engine() for _ in range(n)]
         self.enable = 0
         self.pin_out = self.pin_oe = self.meta = self.sync = 0
+        # Engine pin writes are registered in the pin block, one clock late
+        self.pending = [(0, 0, 0, 0)] * n
 
     def step(self, pin_in, addr=0, we=False, re=False, wdata=0):
         glob, reg = addr >> 8, addr & 0x3F
         restart = wdata if we and glob and reg == 1 else 0
         out, oe = self.pin_out, self.pin_oe
+        for om, ov, dm, dv in self.pending:
+            out = out & ~om | ov & om
+            oe = oe & ~dm | dv & dm
         for i, e in enumerate(self.eng):
             mine = not glob and addr >> 6 & 3 == i
-            om, ov, dm, dv = e.step(
+            self.pending[i] = e.step(
                 self.enable >> i & 1, restart >> i & 1, self.sync,
                 (reg, wdata) if we and mine else None, re and mine and reg == 0x29)
-            out = out & ~om | ov
-            oe = oe & ~dm | dv
         if we and glob:
             if reg == 0:
                 self.enable = wdata & ones(len(self.eng))

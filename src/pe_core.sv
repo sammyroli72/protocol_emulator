@@ -31,7 +31,7 @@ module pe_core #(
 
   wire [N-1:0] restart = (global_we && addr[5:0] == 6'h01) ? wdata[N-1:0] : '0;
 
-  logic [15:0]        pin_sync;
+  logic [N-1:0][15:0] pin_sync;   // one synchronized copy per engine
   logic [N-1:0][15:0] out_mask, out_val, dir_mask, dir_val, slot_rdata;
 
   for (genvar i = 0; i < N; i++) begin : g_slot
@@ -41,7 +41,7 @@ module pe_core #(
         .enable(enable[i]), .restart(restart[i]),
         .addr(addr[5:0]), .we(we && sel), .re(re && sel), .wdata,
         .rdata(slot_rdata[i]),
-        .pin_sync,
+        .pin_sync(pin_sync[i]),
         .out_mask(out_mask[i]), .out_val(out_val[i]),
         .dir_mask(dir_mask[i]), .dir_val(dir_val[i])
     );
@@ -61,7 +61,7 @@ module pe_core #(
     if (addr[8]) begin
       case (addr[5:0])
         6'h00:   rdata = 16'(enable);
-        6'h04:   rdata = pin_sync;
+        6'h04:   rdata = pin_sync[0];
         6'h05:   rdata = 16'h5045;   // "PE", to check the link works
         default: rdata = 16'd0;
       endcase
