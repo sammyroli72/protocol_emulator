@@ -35,6 +35,13 @@
   "RUN_POST_GRT_RESIZER_TIMING": 1,
   "PL_TIMING_DRIVEN": 1,
 
+  "//": "Setup margin for timing repair, in ns (defaults 0.05 and 0.025). Repair keeps",
+  "//": "fixing until each path has this much spare by its wire estimate. The third",
+  "//": "layout passed by the estimate but missed the slow corner by 0.08 ns on the",
+  "//": "routed wires.",
+  "PL_RESIZER_SETUP_SLACK_MARGIN": 0.5,
+  "GRT_RESIZER_SETUP_SLACK_MARGIN": 0.5,
+
   "//": "RUN_LINTER, LINTER_INCLUDE_PDK_MODELS - Disabling the linter is not recommended!",
   "RUN_LINTER": 1,
   "LINTER_INCLUDE_PDK_MODELS": 1,

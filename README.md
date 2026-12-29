@@ -7,9 +7,9 @@ Nothing in the hardware is specific to one protocol.
 
 **Status (2026-12-29):** a complete Tiny Tapeout chip. The four engines run
 UART TX, UART RX and SPI programs, and a host controls them over SPI. All tests
-pass on the RTL and on the synthesized gates. The first two layouts missed timing
-at the slow corner by about 2 ns. The design now registers engine pin writes
-to fix that, and the third layout is in progress; see [Layout](#layout).
+pass on the RTL and on the synthesized gates. The third layout missed timing at
+the slow corner by only about 0.08 ns, and the fourth, with a larger repair margin, is
+in progress; see [Layout](#layout).
 
 New to this? Start with [docs/EXPLAINER.md](docs/EXPLAINER.md). The project plan
 is in [PLAN.md](PLAN.md), and the datasheet page is [docs/info.md](docs/info.md).
@@ -197,13 +197,20 @@ Place and route runs on GitHub (`gds` workflow, about 3 hours). The layout check
 |---|---|---|---|
 | 1 | Tiny Tapeout defaults | -2.0 ns, 12 paths | failed |
 | 2 | Repair after global routing, timing-driven placement (`src/config.json`) | -2.5 ns, 5 paths | failed |
-| 3 | Engine pin writes registered; synchronizer copied per engine | pending | |
+| 3 | Engine pin writes registered; synchronizer copied per engine | about -0.08 ns, 3 paths (fastest clock 59.7 MHz) | failed |
+| 4 | Setup repair margin 0.5 ns instead of 0.05 / 0.025 (`src/config.json`) | pending | |
 
 Before routing, the tools estimated +7.6 ns of spare time. The late paths all ran
 from an engine's program counter, through instruction fetch and decode, across
 the 1.7 mm die to the shared pin registers, all in one clock. Registering the
 pin writes splits that into a short path inside each engine and a wire that
 starts at a flip-flop.
+
+In runs 2 and 3, the repair step after global routing reported no setup problems,
+because it works from estimated wire delays. The routed wires came out up to
+2.5 ns slower at the slow corner. The repair margin makes the tool keep improving
+paths until they have spare time by its estimate. If 60 MHz still can't be met,
+the fallback is a lower clock: all three layouts would have passed at 50 MHz.
 
 ## Next
 
