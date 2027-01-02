@@ -42,6 +42,10 @@
   "PL_RESIZER_SETUP_SLACK_MARGIN": 0.5,
   "GRT_RESIZER_SETUP_SLACK_MARGIN": 0.5,
 
+  "//": "Corners that timing repair works on. Unset, it uses only the typical corner, where",
+  "//": "it saw 8 ns to spare and changed nothing while the slow corner failed.",
+  "RSZ_CORNERS": ["nom_slow_1p08V_125C", "nom_typ_1p20V_25C", "nom_fast_1p32V_m40C"],
+
   "//": "RUN_LINTER, LINTER_INCLUDE_PDK_MODELS - Disabling the linter is not recommended!",
   "RUN_LINTER": 1,
   "LINTER_INCLUDE_PDK_MODELS": 1,
